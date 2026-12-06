@@ -2,10 +2,30 @@
 const statusLine = document.querySelector('#status');
 const prepare = document.querySelector('#prepare');
 const save = document.querySelector('#save');
-const invitation = location.hash.slice(1);
+const [invitation,roomKey,s,p,a,device]=location.hash.slice(1).split('&');
+if (/^[A-Za-z0-9_-]{43}$/.test(invitation) && /^[A-Za-z0-9_-]{43}$/.test(roomKey||'')) {
+  try {
+    if(!/^[A-Za-z0-9_-]{122}$/.test(device||''))throw Error();
+    const title=decodeURIComponent(s).slice(0,100), part=decodeURIComponent(p).slice(0,80), aspect=Number(a);
+    if (!Number.isFinite(aspect) || aspect<0.25 || aspect>4) throw Error();
+    const join=document.querySelector('#join');
+    join.href='intent://join2/'+roomKey+'?s='+encodeURIComponent(title)+'&p='+encodeURIComponent(part)+'&a='+aspect+'&device='+device+'#Intent;scheme=synolo;package=gr.parea.ensemble;end';
+    document.querySelector('#song').textContent=title;
+    document.querySelector('#part').textContent=part;
+    document.querySelector('#room').hidden=false;
+  } catch { statusLine.textContent='Ζήτησε νέα πρόσκληση από το ενημερωμένο Σύνολο.'; }
+}
 if (!/^[A-Za-z0-9_-]{43}$/.test(invitation)) {
   prepare.hidden = true;
   statusLine.textContent = 'Άνοιξε τον πλήρη σύνδεσμο πρόσκλησης που σου έστειλαν.';
+}
+if(invitation==='reply2' && /^[a-f0-9]{40}$/.test(roomKey||'') && /^[A-Za-z0-9_-]{122}$/.test(s||'')){
+  document.querySelector('#room').hidden=false;
+  document.querySelector('#song').textContent='Απάντηση μουσικού';
+  document.querySelector('#part').textContent='Άνοιξέ την στο κινητό που έστειλε την πρόσκληση.';
+  document.querySelector('#join').href='intent://approve2/'+roomKey+'?device='+s+'#Intent;scheme=synolo;package=gr.parea.ensemble;end';
+  document.querySelector('#room p:last-child').hidden=true;
+  statusLine.textContent='';
 }
 prepare.addEventListener('click', async () => {
   prepare.disabled = true;
